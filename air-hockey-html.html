@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Air Hockey - Neon Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            overflow: hidden;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Arial', sans-serif;
+            touch-action: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        canvas {
+            background: linear-gradient(to bottom, #1a1a2e 0%, #16213e 100%);
+            box-shadow: 0 0 50px rgba(0, 255, 255, 0.5);
+            border-radius: 10px;
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        #menu, #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            border: 3px solid #00ffff;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.6);
+            z-index: 100;
+            max-width: 90%;
+        }
+
+        h1 {
+            color: #00ffff;
+            font-size: 3em;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px #00ffff;
+        }
+
+        h2 {
+            color: #ff00ff;
+            font-size: 2em;
+            margin-bottom: 20px;
+            text-shadow: 0 0 15px #ff00ff;
+        }
+
+        .option-group {
+            margin: 25px 0;
+        }
+
+        .option-label {
+            color: #ffffff;
+            font-size: 1.2em;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: 2px solid #00ffff;
+            color: white;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.4);
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 25px rgba(0, 255, 255, 0.8);
+        }
+
+        button.selected {
+            background: linear-gradient(135deg, #00ffff 0%, #00aaff 100%);
+            border-color: #ffff00;
+            box-shadow: 0 0 30px rgba(255, 255, 0, 0.8);
+        }
+
+        #startButton {
+            margin-top: 30px;
+            padding: 20px 50px;
+            font-size: 1.5em;
+            background: linear-gradient(135deg, #00ff00 0%, #00aa00 100%);
+        }
+
+        #scoreboard {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 50px;
+            z-index: 10;
+        }
+
+        .score {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 30px;
+            border-radius: 15px;
+            border: 3px solid;
+            font-size: 2em;
+            font-weight: bold;
+            text-shadow: 0 0 10px currentColor;
+        }
+
+        .score.team1 {
+            color: #ff0066;
+            border-color: #ff0066;
+        }
+
+        .score.team2 {
+            color: #00ff66;
+            border-color: #00ff66;
+        }
+
+        #menuButton {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            z-index: 10;
+        }
+
+        .controls-info {
+            color: #aaaaaa;
+            font-size: 0.9em;
+            margin-top: 20px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 2em; }
+            h2 { font-size: 1.5em; }
+            button { padding: 12px 20px; font-size: 1em; }
+            #startButton { padding: 15px 35px; font-size: 1.2em; }
+            .score { font-size: 1.5em; padding: 10px 20px; }
+            #menu, #gameOver { padding: 25px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+
+        <div id="menu">
+            <h1>🏒 AIR HOCKEY 🏒</h1>
+            
+            <div class="option-group">
+                <span class="option-label">Oyuncu Sayısı</span>
+                <div class="button-group">
+                    <button id="player2" class="player-btn selected" onclick="selectPlayers(2)">2 Oyuncu</button>
+                    <button id="player4" class="player-btn" onclick="selectPlayers(4)">4 Oyuncu (2v2)</button>
+                </div>
+            </div>
+
+            <div class="option-group">
+                <span class="option-label">Hedef Skor</span>
+                <div class="button-group">
+                    <button id="score1" class="score-btn" onclick="selectScore(1)">1</button>
+                    <button id="score3" class="score-btn" onclick="selectScore(3)">3</button>
+                    <button id="score5" class="score-btn selected" onclick="selectScore(5)">5</button>
+                    <button id="score7" class="score-btn" onclick="selectScore(7)">7</button>
+                </div>
+            </div>
+
+            <button id="startButton" onclick="startGame()">BAŞLA</button>
+
+            <div class="controls-info">
+                <strong>Kontroller:</strong><br>
+                Oyuncu 1: W/S • Oyuncu 2: ↑/↓<br>
+                Oyuncu 3: A/D • Oyuncu 4: J/L<br>
+                Mobil: Paddle'ları dokunup sürükleyin
+            </div>
+        </div>
+
+        <div id="gameOver" style="display: none;">
+            <h2>OYUN BİTTİ!</h2>
+            <h1 id="winner">Takım 1 Kazandı!</h1>
+            <p id="finalScore" style="color: white; font-size: 1.5em; margin: 20px 0;"></p>
+            <button onclick="backToMenu()">ANA MENÜ</button>
+        </div>
+
+        <div id="scoreboard" style="display: none;">
+            <div class="score team1" id="score1Display">0</div>
+            <div class="score team2" id="score2Display">0</div>
+        </div>
+
+        <button id="menuButton" style="display: none;" onclick="backToMenu()">MENÜ</button>
+    </div>
+
+    <script>
+        // Oyun Değişkenleri
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        let animationId;
+
+        // Oyun Ayarları
+        let gameSettings = {
+            playerCount: 2,
+            targetScore: 5
+        };
+
+        // Oyun Durumu
+        let gameState = {
+            scores: { team1: 0, team2: 0 },
+            puck: null,
+            paddles: [],
+            particles: []
+        };
+
+        // Canvas Boyutlandırma
+        function resizeCanvas() {
+            const maxWidth = window.innerWidth * 0.95;
+            const maxHeight = window.innerHeight * 0.95;
+            const ratio = 1.6; // Genişlik/Yükseklik oranı
+
+            if (maxWidth / ratio < maxHeight) {
+                canvas.width = maxWidth;
+                canvas.height = maxWidth / ratio;
+            } else {
+                canvas.height = maxHeight;
+                canvas.width = maxHeight * ratio;
+            }
+        }
+
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Menü Fonksiyonları
+        function selectPlayers(count) {
+            gameSettings.playerCount = count;
+            document.querySelectorAll('.player-btn').forEach(btn => btn.classList.remove('selected'));
+            document.getElementById('player' + count).classList.add('selected');
+        }
+
+        function selectScore(score) {
+            gameSettings.targetScore = score;
+            document.querySelectorAll('.score-btn').forEach(btn => btn.classList.remove('selected'));
+            document.getElementById('score' + score).classList.add('selected');
+        }
+
+        function startGame() {
+            document.getElementById('menu').style.display = 'none';
+            document.getElementById('scoreboard').style.display = 'flex';
+            document.getElementById('menuButton').style.display = 'block';
+            initGame();
+            gameLoop();
+        }
+
+        function backToMenu() {
+            if (animationId) cancelAnimationFrame(animationId);
+            document.getElementById('menu').style.display = 'block';
+            document.getElementById('gameOver').style.display = 'none';
+            document.getElementById('scoreboard').style.display = 'none';
+            document.getElementById('menuButton').style.display = 'none';
+            gameState.scores = { team1: 0, team2: 0 };
+            updateScoreboard();
+        }
+
+        // Oyun Başlatma
+        function initGame() {
+            gameState.scores = { team1: 0, team2: 0 };
+            gameState.particles = [];
+            updateScoreboard();
+
+            // Puck oluştur
+            gameState.puck = {
+                x: canvas.width / 2,
+                y: canvas.height / 2,
+                radius: canvas.width * 0.02,
+                vx: (Math.random() - 0.5) * 5,
+                vy: (Math.random() - 0.5) * 5,
+                color: '#ffff00'
+            };
+
+            // Paddle'ları oluştur
+            gameState.paddles = [];
+            const paddleRadius = canvas.width * 0.035;
+            const paddleColors = ['#ff0066', '#00ff66', '#ff6600', '#6600ff'];
+            
+            if (gameSettings.playerCount === 2) {
+                gameState.paddles.push({
+                    x: canvas.width * 0.15,
+                    y: canvas.height / 2,
+                    radius: paddleRadius,
+                    color: paddleColors[0],
+                    team: 1,
+                    controls: { up: 'w', down: 's' }
+                });
+                gameState.paddles.push({
+                    x: canvas.width * 0.85,
+                    y: canvas.height / 2,
+                    radius: paddleRadius,
+                    color: paddleColors[1],
+                    team: 2,
+                    controls: { up: 'ArrowUp', down: 'ArrowDown' }
+                });
+            } else {
+                // 4 oyunculu mod
+                gameState.paddles.push({
+                    x: canvas.width * 0.15,
+                    y: canvas.height * 0.35,
+                    radius: paddleRadius,
+                    color: paddleColors[0],
+                    team: 1,
+                    controls: { up: 'w', down: 's' }
+                });
+                gameState.paddles.push({
+                    x: canvas.width * 0.15,
+                    y: canvas.height * 0.65,
+                    radius: paddleRadius,
+                    color: paddleColors[2],
+                    team: 1,
+                    controls: { up: 'a', down: 'd' }
+                });
+                gameState.paddles.push({
+                    x: canvas.width * 0.85,
+                    y: canvas.height * 0.35,
+                    radius: paddleRadius,
+                    color: paddleColors[1],
+                    team: 2,
+                    controls: { up: 'ArrowUp', down: 'ArrowDown' }
+                });
+                gameState.paddles.push({
+                    x: canvas.width * 0.85,
+                    y: canvas.height * 0.65,
+                    radius: paddleRadius,
+                    color: paddleColors[3],
+                    team: 2,
+                    controls: { up: 'j', down: 'l' }
+                });
+            }
+        }
+
+        // Skor Güncelleme
+        function updateScoreboard() {
+            document.getElementById('score1Display').textContent = gameState.scores.team1;
+            document.getElementById('score2Display').textContent = gameState.scores.team2;
+        }
+
+        // Çizim Fonksiyonları
+        function drawTable() {
+            // Arka plan gradient
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#1a1a2e');
+            gradient.addColorStop(1, '#16213e');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Orta çizgi
+            ctx.strokeStyle = 'rgba(0, 255, 255, 0.3)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([10, 10]);
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 0);
+            ctx.lineTo(canvas.width / 2, canvas.height);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Kenarlıklar
+            ctx.strokeStyle = '#00ffff';
+            ctx.lineWidth = 5;
+            ctx.strokeRect(0, 0, canvas.width, canvas.height);
+
+            // Kale alanları
+            const goalWidth = canvas.height * 0.3;
+            const goalDepth = canvas.width * 0.05;
+
+            ctx.fillStyle = 'rgba(255, 0, 102, 0.2)';
+            ctx.fillRect(0, (canvas.height - goalWidth) / 2, goalDepth, goalWidth);
+            
+            ctx.fillStyle = 'rgba(0, 255, 102, 0.2)';
+            ctx.fillRect(canvas.width - goalDepth, (canvas.height - goalWidth) / 2, goalDepth, goalWidth);
+        }
+
+        function drawPuck() {
+            const puck = gameState.puck;
+            
+            // Glow efekti
+            const gradient = ctx.createRadialGradient(puck.x, puck.y, 0, puck.x, puck.y, puck.radius * 2);
+            gradient.addColorStop(0, puck.color);
+            gradient.addColorStop(0.5, puck.color + '88');
+            gradient.addColorStop(1, puck.color + '00');
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(puck.x, puck.y, puck.radius * 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Puck gövdesi
+            ctx.fillStyle = puck.color;
+            ctx.beginPath();
+            ctx.arc(puck.x, puck.y, puck.radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        function drawPaddles() {
+            gameState.paddles.forEach(paddle => {
+                // Glow efekti
+                const gradient = ctx.createRadialGradient(paddle.x, paddle.y, 0, paddle.x, paddle.y, paddle.radius * 1.5);
+                gradient.addColorStop(0, paddle.color);
+                gradient.addColorStop(0.7, paddle.color + '44');
+                gradient.addColorStop(1, paddle.color + '00');
+                
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(paddle.x, paddle.y, paddle.radius * 1.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Paddle gövdesi
+                ctx.fillStyle = paddle.color;
+                ctx.beginPath();
+                ctx.arc(paddle.x, paddle.y, paddle.radius, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+            });
+        }
+
+        function drawParticles() {
+            gameState.particles.forEach((particle, index) => {
+                ctx.fillStyle = particle.color;
+                ctx.globalAlpha = particle.life / 30;
+                ctx.beginPath();
+                ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+
+                particle.x += particle.vx;
+                particle.y += particle.vy;
+                particle.life--;
+
+                if (particle.life <= 0) {
+                    gameState.particles.splice(index, 1);
+                }
+            });
+        }
+
+        function createParticles(x, y, color, count = 15) {
+            for (let i = 0; i < count; i++) {
+                gameState.particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 0.5) * 8,
+                    size: Math.random() * 5 + 2,
+                    color: color,
+                    life: 30
+                });
+            }
+        }
+
+        // Fizik
+        function updatePuck() {
+            const puck = gameState.puck;
+            
+            puck.x += puck.vx;
+            puck.y += puck.vy;
+
+            // Duvar çarpışmaları
+            if (puck.y - puck.radius < 0 || puck.y + puck.radius > canvas.height) {
+                puck.vy *= -1;
+                puck.y = Math.max(puck.radius, Math.min(canvas.height - puck.radius, puck.y));
+                createParticles(puck.x, puck.y, '#00ffff');
+                playSound('wall');
+            }
+
+            // Gol kontrolü
+            const goalWidth = canvas.height * 0.3;
+            const goalY = (canvas.height - goalWidth) / 2;
+
+            if (puck.x - puck.radius < 0) {
+                if (puck.y > goalY && puck.y < goalY + goalWidth) {
+                    score(2);
+                } else {
+                    puck.vx *= -1;
+                    puck.x = puck.radius;
+                    createParticles(puck.x, puck.y, '#00ffff');
+                    playSound('wall');
+                }
+            }
+
+            if (puck.x + puck.radius > canvas.width) {
+                if (puck.y > goalY && puck.y < goalY + goalWidth) {
+                    score(1);
+                } else {
+                    puck.vx *= -1;
+                    puck.x = canvas.width - puck.radius;
+                    createParticles(puck.x, puck.y, '#00ffff');
+                    playSound('wall');
+                }
+            }
+
+            // Sürtünme
+            puck.vx *= 0.995;
+            puck.vy *= 0.995;
+
+            // Minimum hız
+            const speed = Math.sqrt(puck.vx * puck.vx + puck.vy * puck.vy);
+            if (speed < 2) {
+                const angle = Math.atan2(puck.vy, puck.vx);
+                puck.vx = Math.cos(angle) * 2;
+                puck.vy = Math.sin(angle) * 2;
+            }
+
+            // Maksimum hız
+            const maxSpeed = 15;
+            if (speed > maxSpeed) {
+                puck.vx = (puck.vx / speed) * maxSpeed;
+                puck.vy = (puck.vy / speed) * maxSpeed;
+            }
+        }
+
+        function updatePaddles() {
+            gameState.paddles.forEach(paddle => {
+                // Paddle sınırları
+                const margin = paddle.radius;
+                paddle.y = Math.max(margin, Math.min(canvas.height - margin, paddle.y));
+
+                // Puck çarpışması
+                const dx = gameState.puck.x - paddle.x;
+                const dy = gameState.puck.y - paddle.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < paddle.radius + gameState.puck.radius) {
+                    const angle = Math.atan2(dy, dx);
+                    const speed = Math.sqrt(gameState.puck.vx ** 2 + gameState.puck.vy ** 2);
+                    const minSpeed = 6;
+                    
+                    gameState.puck.vx = Math.cos(angle) * Math.max(speed, minSpeed);
+                    gameState.puck.vy = Math.sin(angle) * Math.max(speed, minSpeed);
+
+                    // Puck'u paddle'dan ayır
+                    const overlap = paddle.radius + gameState.puck.radius - distance;
+                    gameState.puck.x += Math.cos(angle) * overlap;
+                    gameState.puck.y += Math.sin(angle) * overlap;
+
+                    createParticles(gameState.puck.x, gameState.puck.y, paddle.color);
+                    playSound('hit');
+                }
+            });
+        }
+
+        function score(team) {
+            gameState.scores['team' + team]++;
+            updateScoreboard();
+            
+            createParticles(canvas.width / 2, canvas.height / 2, team === 1 ? '#ff0066' : '#00ff66', 50);
+            playSound('goal');
+
+            if (gameState.scores['team' + team] >= gameSettings.targetScore) {
+                endGame(team);
+            } else {
+                resetPuck();
+            }
+        }
+
+        function resetPuck() {
+            gameState.puck.x = canvas.width / 2;
+            gameState.puck.y = canvas.height / 2;
+            gameState.puck.vx = (Math.random() - 0.5) * 5;
+            gameState.puck.vy = (Math.random() - 0.5) * 5;
+        }
+
+        function endGame(winningTeam) {
+            cancelAnimationFrame(animationId);
+            document.getElementById('winner').textContent = `Takım ${winningTeam} Kazandı! 🎉`;
+            document.getElementById('finalScore').textContent = `${gameState.scores.team1} - ${gameState.scores.team2}`;
+            document.getElementById('gameOver').style.display = 'block';
+        }
+
+        // Ses Efektleri (Web Audio API)
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            if (type === 'hit') {
+                oscillator.frequency.value = 300;
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.1);
+            } else if (type === 'wall') {
+                oscillator.frequency.value = 200;
+                gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.08);
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.08);
+            } else if (type === 'goal') {
+                oscillator.frequency.value = 500;
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.3);
+            }
+        }
+
+        // Kontroller
+        const keys = {};
+        
+        window.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        function handleKeyboardControls() {
+            gameState.paddles.forEach(paddle => {
+                const speed = canvas.height * 0.015;
+                if (keys[paddle.controls.up]) {
+                    paddle.y -= speed;
+                }
+                if (keys[paddle.controls.down]) {
+                    paddle.y += speed;
+                }
+            });
+        }
+
+        // Touch Kontrolleri
+        const activeTouches = new Map();
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            Array.from(e.touches).forEach(touch => {
+                const rect = canvas.getBoundingClientRect();
+                const x = (touch.clientX - rect.left) * (canvas.width / rect.width);
+                const y = (touch.clientY - rect.top) * (canvas.height / rect.height);
+
+                gameState.paddles.forEach((paddle, index) => {
+                    const dx = x - paddle.x;
+                    const dy = y - paddle.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < paddle.radius * 2) {
+                        activeTouches.set(touch.identifier, index);
+                    }
+                });
+            });
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            Array.from(e.touches).forEach(touch => {
+                if (activeTouches.has(touch.identifier)) {
+                    const paddleIndex = activeTouches.get(touch.identifier);
+                    const rect = canvas.getBoundingClientRect();
+                    const y = (touch.clientY - rect.top) * (canvas.height / rect.height);
+                    gameState.paddles[paddleIndex].y = y;
+                }
+            });
+        });
+
+        canvas.addEventListener('touchend', (e) => {
+            Array.from(e.changedTouches).forEach(touch => {
+                activeTouches.delete(touch.identifier);
+            });
+        });
+
+        // Ana Oyun Döngüsü
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            drawTable();
+            handleKeyboardControls();
+            updatePuck();
+            updatePaddles();
+            drawParticles();
+            drawPuck();
+            drawPaddles();
+
+            animationId = requestAnimationFrame(gameLoop);
+        }
+    </script>
+</body>
+</html>
